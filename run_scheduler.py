@@ -5,8 +5,12 @@ from booking import BookingBot
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_FILE = BASE_DIR / "config.json"
+AUTH_FILE = BASE_DIR / "auth.json"
 
 def main():
+    if not AUTH_FILE.exists():
+        raise FileNotFoundError(f"auth.json tidak ditemukan: {AUTH_FILE}. Silakan login dulu dari aplikasi.")
+
     if not CONFIG_FILE.exists():
         raise FileNotFoundError(f"config.json tidak ditemukan: {CONFIG_FILE}")
 
@@ -16,8 +20,6 @@ def main():
     bot = BookingBot(logger=print, headless=False)
 
     bot.run(
-        username=config.get("username", ""),
-        password=config.get("password", ""),
         court_label=config["court"],
         date_text=config["booking_date"],
         time_text=config["booking_time"],
