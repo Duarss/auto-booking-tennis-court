@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
@@ -30,6 +29,38 @@ class BookingBot:
                 context.storage_state(path=str(AUTH_FILE))
 
                 self.log("Session berhasil disimpan.")
+            finally:
+                browser.close()
+
+    def get_court_options(self):
+        if not AUTH_FILE.exists():
+            raise RuntimeError("auth.json belum ada. Silakan Login / Save Session dulu.")
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=self.headless, slow_mo=250)
+            context = browser.new_context(storage_state=str(AUTH_FILE))
+            page = context.new_page()
+
+            try:
+                self.log("Mengambil daftar court dari website...")
+                page.goto(SCHEDULE_URL, wait_until="domcontentloaded")
+
+                if not self.is_logged_in(page):
+                    raise RuntimeError("Session login expired. Silakan login ulang.")
+
+                page.locator("#court").wait_for(state="visible", timeout=10000)
+
+                options = page.locator("#court option").evaluate_all(
+                    """
+                    options => options
+                        .filter(option => option.value && option.value !== 'selected')
+                        .map(option => option.textContent.trim())
+                    """
+                )
+
+                self.log(f"Daftar court ditemukan: {len(options)} item")
+                return options
+
             finally:
                 browser.close()
 
@@ -97,19 +128,10 @@ class BookingBot:
     def select_court(self, page, court_label: str):
         self.log(f"Memilih court: {court_label}")
 
-        select_locator = page.locator("select").first()
+        page.locator("#court").wait_for(state="visible", timeout=10000)
+        page.locator("#court").select_option(label=court_label)
 
-        try:
-            select_locator.wait_for(state="visible", timeout=5000)
-            select_locator.select_option(label=court_label)
-            return
-        except PlaywrightTimeoutError:
-            pass
-        except Exception:
-            pass
-
-        page.get_by_text("-- Select Court --").click()
-        page.get_by_text(court_label, exact=True).click()
+        self.log("Court berhasil dipilih.")
 
     def select_date(self, page, date_text: str):
         self.log(f"Memilih tanggal: {date_text}")

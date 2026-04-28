@@ -12,18 +12,11 @@ BASE_DIR = Path(__file__).resolve().parent
 CONFIG_FILE = BASE_DIR / "config.json"
 AUTH_FILE = BASE_DIR / "auth.json"
 
-COURT_OPTIONS = [
-    "L0001 - Basket - Blok P",
-    "L0002 - Tennis - Blok A1",
-    "L0003 - Tennis - Blok A2",
-    "L0004 - Tennis - Blok P",
-]
-
 class AutoBookingApp:
     def __init__(self, root):
         self.root = root
         self.root.title("Auto Booking")
-        self.root.geometry("660x760")
+        self.root.geometry("660x800")
         self.root.resizable(False, False)
 
         self.build_ui()
@@ -68,62 +61,70 @@ class AutoBookingApp:
         )
 
         ttk.Label(container, text="Court").grid(row=8, column=0, sticky="w", pady=6)
-        self.court_var = tk.StringVar(value=COURT_OPTIONS[1])
+        self.court_var = tk.StringVar()
         self.court_combo = ttk.Combobox(
             container,
             textvariable=self.court_var,
-            values=COURT_OPTIONS,
+            values=[],
             width=41,
-            state="readonly",
+            state="disabled",
         )
         self.court_combo.grid(row=8, column=1, sticky="w", pady=6)
 
-        ttk.Label(container, text="Tanggal Booking").grid(row=9, column=0, sticky="w", pady=6)
+        self.refresh_court_button = ttk.Button(
+            container,
+            text="Refresh Court List",
+            command=self.refresh_court_options
+        )
+        self.refresh_court_button.grid(row=9, column=0, columnspan=2, sticky="ew", pady=(4, 8))
+
+        ttk.Label(container, text="Tanggal Booking").grid(row=10, column=0, sticky="w", pady=6)
         self.date_var = tk.StringVar(value="2026-05-01")
         self.date_entry = ttk.Entry(container, textvariable=self.date_var, width=44)
-        self.date_entry.grid(row=9, column=1, sticky="w", pady=6)
+        self.date_entry.grid(row=10, column=1, sticky="w", pady=6)
 
-        ttk.Label(container, text="Format: YYYY-MM-DD, contoh: 2026-05-01").grid(row=10, column=1, sticky="w")
+        ttk.Label(container, text="Format: YYYY-MM-DD, contoh: 2026-05-01").grid(row=11, column=1, sticky="w")
 
-        ttk.Label(container, text="Jam Mulai Booking").grid(row=11, column=0, sticky="w", pady=6)
+        ttk.Label(container, text="Jam Mulai Booking").grid(row=12, column=0, sticky="w", pady=6)
         self.time_var = tk.StringVar(value="09:00")
         self.time_entry = ttk.Entry(container, textvariable=self.time_var, width=44)
-        self.time_entry.grid(row=11, column=1, sticky="w", pady=6)
+        self.time_entry.grid(row=12, column=1, sticky="w", pady=6)
 
-        ttk.Label(container, text="Contoh: 09:00, otomatis jadi 09:00 - 10:00").grid(row=12, column=1, sticky="w")
+        ttk.Label(container, text="Contoh: 09:00, otomatis jadi 09:00 - 10:00").grid(row=13, column=1, sticky="w")
 
         separator_2 = ttk.Separator(container, orient="horizontal")
-        separator_2.grid(row=13, column=0, columnspan=2, sticky="ew", pady=14)
+        separator_2.grid(row=14, column=0, columnspan=2, sticky="ew", pady=14)
 
         ttk.Label(container, text="Jadwal Eksekusi", font=("Segoe UI", 10, "bold")).grid(
-            row=14, column=0, columnspan=2, sticky="w", pady=(0, 8)
+            row=15, column=0, columnspan=2, sticky="w", pady=(0, 8)
         )
 
-        ttk.Label(container, text="Tanggal Eksekusi").grid(row=15, column=0, sticky="w", pady=6)
+        ttk.Label(container, text="Tanggal Eksekusi").grid(row=16, column=0, sticky="w", pady=6)
         self.execute_date_var = tk.StringVar(value=datetime.now().strftime("%Y-%m-%d"))
         self.execute_date_entry = ttk.Entry(container, textvariable=self.execute_date_var, width=44)
-        self.execute_date_entry.grid(row=15, column=1, sticky="w", pady=6)
+        self.execute_date_entry.grid(row=16, column=1, sticky="w", pady=6)
 
-        ttk.Label(container, text="Format: YYYY-MM-DD").grid(row=16, column=1, sticky="w")
+        ttk.Label(container, text="Format: YYYY-MM-DD").grid(row=17, column=1, sticky="w")
 
-        ttk.Label(container, text="Jam Eksekusi").grid(row=17, column=0, sticky="w", pady=6)
+        ttk.Label(container, text="Jam Eksekusi").grid(row=18, column=0, sticky="w", pady=6)
         self.execute_time_var = tk.StringVar(value="07:59:00")
         self.execute_time_entry = ttk.Entry(container, textvariable=self.execute_time_var, width=44)
-        self.execute_time_entry.grid(row=17, column=1, sticky="w", pady=6)
+        self.execute_time_entry.grid(row=18, column=1, sticky="w", pady=6)
 
-        ttk.Label(container, text="Format: HH:MM:SS").grid(row=18, column=1, sticky="w")
+        ttk.Label(container, text="Format: HH:MM:SS").grid(row=19, column=1, sticky="w")
 
         info_text = (
             "Catatan:\n"
             "- Login / Save Session wajib dilakukan dulu.\n"
+            "- Court list diambil real-time dari website.\n"
             "- config.json tidak menyimpan username/password.\n"
             "- Schedule Booking akan dibuat ke Windows Task Scheduler.\n"
             "- Setelah dijadwalkan, aplikasi boleh ditutup."
         )
-        ttk.Label(container, text=info_text).grid(row=19, column=0, columnspan=2, sticky="w", pady=(12, 4))
+        ttk.Label(container, text=info_text).grid(row=20, column=0, columnspan=2, sticky="w", pady=(12, 4))
 
         button_frame = ttk.Frame(container)
-        button_frame.grid(row=20, column=0, columnspan=2, sticky="ew", pady=(16, 8))
+        button_frame.grid(row=21, column=0, columnspan=2, sticky="ew", pady=(16, 8))
 
         self.run_now_button = ttk.Button(button_frame, text="Run Now", command=self.start_booking_now)
         self.run_now_button.pack(side="left", fill="x", expand=True, padx=(0, 6))
@@ -131,20 +132,22 @@ class AutoBookingApp:
         self.schedule_button = ttk.Button(button_frame, text="Schedule Booking", command=self.schedule_booking)
         self.schedule_button.pack(side="left", fill="x", expand=True, padx=(6, 0))
 
-        ttk.Label(container, text="Log Status").grid(row=21, column=0, columnspan=2, sticky="w", pady=(12, 4))
-        self.log_box = tk.Text(container, height=13, width=78, state="disabled")
-        self.log_box.grid(row=22, column=0, columnspan=2, sticky="nsew")
+        ttk.Label(container, text="Log Status").grid(row=22, column=0, columnspan=2, sticky="w", pady=(12, 4))
+        self.log_box = tk.Text(container, height=12, width=78, state="disabled")
+        self.log_box.grid(row=23, column=0, columnspan=2, sticky="nsew")
 
     def refresh_login_status(self):
         if AUTH_FILE.exists():
             self.session_status_var.set("Session: auth.json ditemukan")
             self.set_booking_controls_state("normal")
+            self.refresh_court_options()
         else:
             self.session_status_var.set("Session: belum ada. Silakan Login / Save Session dulu.")
             self.set_booking_controls_state("disabled")
 
     def set_booking_controls_state(self, state):
         self.court_combo.config(state="readonly" if state == "normal" else "disabled")
+        self.refresh_court_button.config(state=state)
         self.date_entry.config(state=state)
         self.time_entry.config(state=state)
         self.execute_date_entry.config(state=state)
@@ -182,6 +185,46 @@ class AutoBookingApp:
             self.root.after(0, lambda: messagebox.showerror("Login gagal", str(exc)))
         finally:
             self.root.after(0, lambda: self.login_button.config(state="normal"))
+
+    def refresh_court_options(self):
+        if not AUTH_FILE.exists():
+            messagebox.showerror("Belum login", "Silakan Login / Save Session dulu.")
+            return
+
+        self.refresh_court_button.config(state="disabled")
+        self.log("Mengambil daftar court...")
+
+        thread = threading.Thread(
+            target=self.refresh_court_options_worker,
+            daemon=True,
+        )
+        thread.start()
+
+    def refresh_court_options_worker(self):
+        try:
+            bot = BookingBot(logger=self.log, headless=False)
+            court_options = bot.get_court_options()
+
+            if not court_options:
+                raise RuntimeError("Daftar court kosong.")
+
+            self.root.after(0, lambda: self.apply_court_options(court_options))
+        except Exception as exc:
+            self.log(f"Gagal mengambil daftar court: {exc}")
+            self.root.after(0, lambda: messagebox.showerror("Gagal ambil court", str(exc)))
+        finally:
+            self.root.after(0, lambda: self.refresh_court_button.config(state="normal"))
+
+    def apply_court_options(self, court_options):
+        self.court_combo.config(values=court_options)
+
+        current_value = self.court_var.get().strip()
+        if current_value in court_options:
+            self.court_var.set(current_value)
+        else:
+            self.court_var.set(court_options[0])
+
+        self.log(f"Daftar court berhasil dimuat: {len(court_options)} item")
 
     def get_form_data(self):
         if not AUTH_FILE.exists():
