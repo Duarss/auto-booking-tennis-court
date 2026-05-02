@@ -3,5 +3,5 @@ __pycache__/
 *.pyc
 .env
 
-auth.json
-config.json
+task/
+*.json

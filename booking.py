@@ -3,7 +3,6 @@ from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeo
 
 BASE_DIR = Path(__file__).resolve().parent
 SCHEDULE_URL = "https://www.grahafourfun.com/Home/schedule"
-AUTH_FILE = BASE_DIR / "auth.json"
 
 class BookingBot:
     def __init__(self, logger=print, headless=False):
@@ -13,7 +12,9 @@ class BookingBot:
     def log(self, message: str):
         self.logger(message)
 
-    def save_session(self, username: str, password: str):
+    def save_session(self, username: str, password: str, auth_file: str):
+        auth_path = Path(auth_file)
+
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=self.headless, slow_mo=250)
             context = browser.new_context()
@@ -25,28 +26,23 @@ class BookingBot:
 
                 self.login(page, username, password)
 
-                self.log("Menyimpan session ke auth.json...")
-                context.storage_state(path=str(AUTH_FILE))
+                auth_path.parent.mkdir(parents=True, exist_ok=True)
+                context.storage_state(path=str(auth_path))
 
-                self.log("Session berhasil disimpan.")
+                self.log(f"Session berhasil disimpan: {auth_path}")
             finally:
                 browser.close()
 
-    def get_court_options(self):
-        if not AUTH_FILE.exists():
-            raise RuntimeError("auth.json belum ada. Silakan Login / Save Session dulu.")
-
+    def get_court_options_with_login(self, username: str, password: str):
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=self.headless, slow_mo=250)
-            context = browser.new_context(storage_state=str(AUTH_FILE))
+            context = browser.new_context()
             page = context.new_page()
 
             try:
-                self.log("Mengambil daftar court dari website...")
+                self.log("Login untuk mengambil daftar court...")
                 page.goto(SCHEDULE_URL, wait_until="domcontentloaded")
-
-                if not self.is_logged_in(page):
-                    raise RuntimeError("Session login expired. Silakan login ulang.")
+                self.login(page, username, password)
 
                 page.locator("#court").wait_for(state="visible", timeout=10000)
 
@@ -60,17 +56,18 @@ class BookingBot:
 
                 self.log(f"Daftar court ditemukan: {len(options)} item")
                 return options
-
             finally:
                 browser.close()
 
-    def run(self, court_label: str, date_text: str, time_text: str):
-        if not AUTH_FILE.exists():
-            raise RuntimeError("auth.json belum ada. Silakan login / save session dulu dari aplikasi.")
+    def run(self, auth_file: str, court_label: str, date_text: str, time_text: str):
+        auth_path = Path(auth_file)
+
+        if not auth_path.exists():
+            raise RuntimeError(f"File session tidak ditemukan: {auth_path}")
 
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=self.headless, slow_mo=250)
-            context = browser.new_context(storage_state=str(AUTH_FILE))
+            context = browser.new_context(storage_state=str(auth_path))
             page = context.new_page()
 
             try:
@@ -78,9 +75,7 @@ class BookingBot:
                 page.goto(SCHEDULE_URL, wait_until="domcontentloaded")
 
                 if not self.is_logged_in(page):
-                    raise RuntimeError("Session login sudah expired. Silakan login ulang dari aplikasi.")
-
-                self.log("Session masih aktif. Lanjut booking.")
+                    raise RuntimeError("Session login expired. Booking ini perlu dibuat ulang.")
 
                 self.select_court(page, court_label)
                 self.select_date(page, date_text)
@@ -88,9 +83,6 @@ class BookingBot:
                 self.save_booking(page)
 
                 self.log("Proses booking selesai dijalankan.")
-            except Exception as exc:
-                self.log(f"ERROR: {exc}")
-                raise
             finally:
                 self.log("Browser tetap terbuka untuk pengecekan hasil.")
                 # browser.close()
@@ -107,11 +99,9 @@ class BookingBot:
 
         page.locator("#booking-btn").click()
 
-        self.log("Menunggu field login muncul...")
         page.locator("#username").wait_for(state="visible", timeout=10000)
         page.locator("#password").wait_for(state="visible", timeout=10000)
 
-        self.log("Mengisi username dan password...")
         page.fill("#username", username)
         page.fill("#password", password)
 
@@ -123,7 +113,7 @@ class BookingBot:
         if not self.is_logged_in(page):
             raise RuntimeError("Login gagal. Cek username/password.")
 
-        self.log("Login selesai.")
+        self.log("Login berhasil.")
 
     def select_court(self, page, court_label: str):
         self.log(f"Memilih court: {court_label}")
