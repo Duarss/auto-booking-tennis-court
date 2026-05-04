@@ -4,6 +4,7 @@ from pathlib import Path
 
 from booking import BookingBot
 
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True, help="Path ke file booking config JSON")
@@ -23,14 +24,32 @@ def main():
         if key not in config:
             raise RuntimeError(f"Config tidak valid. Missing key: {key}")
 
+    auth_path = Path(config["auth_file"]).resolve()
+
+    if not auth_path.exists():
+        raise FileNotFoundError(
+            f"File session tidak ditemukan: {auth_path}. "
+            "Booking ini perlu dibuat ulang dari aplikasi."
+        )
+
+    print("=== Auto Booking Runner ===")
+    print(f"Config      : {config_path}")
+    print(f"Session     : {auth_path}")
+    print(f"Court       : {config['court']}")
+    print(f"Tanggal     : {config['booking_date']}")
+    print(f"Jam Booking : {config['booking_time']}")
+
     bot = BookingBot(logger=print, headless=False)
 
     bot.run(
-        auth_file=config["auth_file"],
+        auth_file=str(auth_path),
         court_label=config["court"],
         date_text=config["booking_date"],
         time_text=config["booking_time"],
     )
+
+    print("=== Runner selesai ===")
+
 
 if __name__ == "__main__":
     main()

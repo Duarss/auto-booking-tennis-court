@@ -4,6 +4,10 @@ from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeo
 BASE_DIR = Path(__file__).resolve().parent
 SCHEDULE_URL = "https://www.grahafourfun.com/Home/schedule"
 
+# True  = TEST MODE / DRY RUN, berhenti sebelum klik tombol konfirmasi akhir
+# False = PRODUCTION MODE, klik tombol konfirmasi akhir dan booking benar-benar diproses
+DEFAULT_DRY_RUN = True
+
 class BookingBot:
     def __init__(self, logger=print, headless=False):
         self.logger = logger
@@ -59,7 +63,17 @@ class BookingBot:
             finally:
                 browser.close()
 
-    def run(self, auth_file: str, court_label: str, date_text: str, time_text: str):
+    def run(
+        self,
+        auth_file: str,
+        court_label: str,
+        date_text: str,
+        time_text: str,
+        dry_run: bool | None = None,
+    ):
+        if dry_run is None:
+            dry_run = DEFAULT_DRY_RUN
+
         auth_path = Path(auth_file)
 
         if not auth_path.exists():
@@ -77,12 +91,23 @@ class BookingBot:
                 if not self.is_logged_in(page):
                     raise RuntimeError("Session login expired. Booking ini perlu dibuat ulang.")
 
+                if dry_run:
+                    self.log("MODE: TEST / DRY RUN")
+                    self.log("Booking final TIDAK akan dikonfirmasi.")
+                else:
+                    self.log("MODE: PRODUCTION")
+                    self.log("Booking final AKAN dikonfirmasi.")
+
                 self.select_court(page, court_label)
                 self.select_date(page, date_text)
                 self.select_time(page, time_text)
-                self.save_booking(page)
+                self.save_booking(page, dry_run=dry_run)
 
-                self.log("Proses booking selesai dijalankan.")
+                if dry_run:
+                    self.log("Test mode selesai. Automation berhasil sampai modal Konfirmasi Booking.")
+                else:
+                    self.log("Proses booking selesai dijalankan.")
+
             finally:
                 self.log("Browser tetap terbuka untuk pengecekan hasil.")
                 # browser.close()
@@ -127,7 +152,7 @@ class BookingBot:
         self.log(f"Memilih tanggal: {date_text}")
 
         selector = f'[data-tanggal="{date_text}"]'
-        date_card = page.locator(selector).first()
+        date_card = page.locator(selector).first
 
         date_card.wait_for(state="visible", timeout=10000)
         date_card.click()
@@ -138,7 +163,7 @@ class BookingBot:
         self.log(f"Memilih jam: {time_text}")
 
         selector = f'[data-jam="{time_text}"]'
-        slot_card = page.locator(selector).first()
+        slot_card = page.locator(selector).first
 
         slot_card.wait_for(state="visible", timeout=10000)
 
@@ -150,6 +175,99 @@ class BookingBot:
 
         self.log("Jam berhasil dipilih.")
 
-    def save_booking(self, page):
+    def save_booking(self, page, dry_run: bool = DEFAULT_DRY_RUN):
+        self.log("Menunggu sidebar Booking List muncul...")
+
+        page.locator("#keranjang-wrapper").wait_for(state="visible", timeout=10000)
+        page.locator("#keranjang-booking").wait_for(state="visible", timeout=10000)
+
         self.log("Klik Simpan Booking...")
-        page.get_by_text("Simpan Booking", exact=True).click()
+        submit_button = page.locator("#submit-booking")
+
+        submit_button.wait_for(state="attached", timeout=10000)
+        submit_button.wait_for(state="visible", timeout=10000)
+        submit_button.click()
+
+        self.log("Tombol Simpan Booking berhasil diklik.")
+        self.confirm_booking_modal(page, dry_run=dry_run)
+
+    def confirm_booking_modal(self, page, dry_run: bool = DEFAULT_DRY_RUN):
+        self.log("Menunggu modal Konfirmasi Booking...")
+
+        modal = page.locator(".swal2-popup.swal2-show")
+        modal.wait_for(state="visible", timeout=10000)
+
+        title_text = self.get_swal_title(page)
+        self.log(f"Modal muncul: {title_text}")
+
+        if "Konfirmasi Booking" not in title_text:
+            raise RuntimeError(f"Modal konfirmasi tidak sesuai. Title: {title_text}")
+
+        if dry_run:
+            self.log("TEST MODE / DRY RUN aktif.")
+            self.log("Automation berhenti sebelum klik tombol konfirmasi akhir.")
+            self.log("Testing berhasil sampai tahap modal Konfirmasi Booking.")
+            return
+
+        self.log("Klik tombol konfirmasi booking...")
+
+        confirm_button = page.locator(".swal2-confirm")
+        confirm_button.wait_for(state="attached", timeout=10000)
+        confirm_button.wait_for(state="visible", timeout=10000)
+        confirm_button.click()
+
+        self.log("Konfirmasi booking dikirim. Menunggu hasil...")
+        self.wait_booking_result(page)
+
+    def wait_booking_result(self, page):
+        try:
+            page.locator(".swal2-popup.swal2-show").wait_for(state="visible", timeout=15000)
+
+            title = self.get_swal_title(page)
+            message = self.get_swal_message(page)
+
+            result_text = f"{title} {message}".strip()
+            self.log(f"Hasil booking: {result_text}")
+
+            lower_result = result_text.lower()
+
+            success_keywords = [
+                "berhasil",
+                "success",
+                "sukses",
+                "booking berhasil",
+            ]
+
+            failure_keywords = [
+                "gagal",
+                "failed",
+                "error",
+                "penuh",
+                "tidak tersedia",
+                "sudah dibooking",
+                "sudah di booking",
+            ]
+
+            if any(keyword in lower_result for keyword in success_keywords):
+                self.log("Booking berhasil.")
+                return
+
+            if any(keyword in lower_result for keyword in failure_keywords):
+                raise RuntimeError(f"Booking gagal: {result_text}")
+
+            self.log("Status booking belum bisa dipastikan. Cek browser secara manual.")
+
+        except PlaywrightTimeoutError:
+            raise RuntimeError("Tidak ada hasil booking setelah konfirmasi. Perlu cek manual.")
+
+    def get_swal_title(self, page) -> str:
+        try:
+            return page.locator("#swal2-title").inner_text(timeout=3000).strip()
+        except Exception:
+            return ""
+
+    def get_swal_message(self, page) -> str:
+        try:
+            return page.locator("#swal2-html-container").inner_text(timeout=3000).strip()
+        except Exception:
+            return ""
