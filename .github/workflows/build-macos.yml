@@ -21,15 +21,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pyinstaller
-          playwright install chromium
 
       - name: Build AutoBookingApp
         run: |
-          pyinstaller --clean --onefile --windowed --name AutoBookingApp main.py
+          pyinstaller --clean --onefile --windowed --name AutoBookingApp --collect-all playwright main.py
 
       - name: Build AutoBookingRunner
         run: |
-          pyinstaller --clean --onefile --name AutoBookingRunner run_scheduler.py
+          pyinstaller --clean --onefile --name AutoBookingRunner --collect-all playwright run_scheduler.py
 
       - name: Package artifact
         run: |
@@ -37,6 +36,10 @@ jobs:
           cp dist/AutoBookingApp AutoBooking/
           cp dist/AutoBookingRunner AutoBooking/
           mkdir AutoBooking/tasks
+
+          export PLAYWRIGHT_BROWSERS_PATH="$PWD/AutoBooking/ms-playwright"
+          python -m playwright install chromium
+
           zip -r AutoBooking-macOS.zip AutoBooking
 
       - name: Upload artifact
