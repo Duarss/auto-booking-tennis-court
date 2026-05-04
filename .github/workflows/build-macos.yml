@@ -36,14 +36,12 @@ jobs:
           cp dist/AutoBookingApp AutoBooking/
           cp dist/AutoBookingRunner AutoBooking/
           mkdir AutoBooking/tasks
-
+      
           export PLAYWRIGHT_BROWSERS_PATH="$PWD/AutoBooking/ms-playwright"
           python -m playwright install chromium
-
-          zip -r AutoBooking-macOS.zip AutoBooking
-
+      
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: AutoBooking-macOS
-          path: AutoBooking-macOS.zip
+          path: AutoBooking/
