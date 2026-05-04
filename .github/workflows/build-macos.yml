@@ -21,6 +21,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pyinstaller
+          python -m playwright install chromium
 
       - name: Build AutoBookingApp
         run: |
@@ -32,16 +33,22 @@ jobs:
 
       - name: Package artifact
         run: |
-          mkdir AutoBooking
+          mkdir -p AutoBooking/tasks
+
           cp dist/AutoBookingApp AutoBooking/
           cp dist/AutoBookingRunner AutoBooking/
-          mkdir AutoBooking/tasks
-      
+
           export PLAYWRIGHT_BROWSERS_PATH="$PWD/AutoBooking/ms-playwright"
           python -m playwright install chromium
-      
+
+          chmod +x AutoBooking/AutoBookingApp
+          chmod +x AutoBooking/AutoBookingRunner
+
+          tar -czf AutoBooking-macOS.tar.gz AutoBooking
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: AutoBooking-macOS
-          path: AutoBooking/
+          path: AutoBooking-macOS.tar.gz
+          compression-level: 0
