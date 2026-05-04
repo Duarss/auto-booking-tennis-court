@@ -1,7 +1,23 @@
+import os
+import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
-BASE_DIR = Path(__file__).resolve().parent
+def is_frozen_app():
+    return getattr(sys, "frozen", False)
+
+def get_app_dir():
+    if is_frozen_app():
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent
+
+APP_DIR = get_app_dir()
+LOCAL_PLAYWRIGHT_DIR = APP_DIR / "ms-playwright"
+
+if LOCAL_PLAYWRIGHT_DIR.exists():
+    os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(LOCAL_PLAYWRIGHT_DIR)
+
+BASE_DIR = APP_DIR
 SCHEDULE_URL = "https://www.grahafourfun.com/Home/schedule"
 
 # True  = TEST MODE / DRY RUN, berhenti sebelum klik tombol konfirmasi akhir
