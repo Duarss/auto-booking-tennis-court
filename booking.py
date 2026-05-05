@@ -22,7 +22,7 @@ SCHEDULE_URL = "https://www.grahafourfun.com/Home/schedule"
 
 # True  = TEST MODE / DRY RUN, berhenti sebelum klik tombol konfirmasi akhir
 # False = PRODUCTION MODE, klik tombol konfirmasi akhir dan booking benar-benar diproses
-DEFAULT_DRY_RUN = True
+DEFAULT_DRY_RUN = False
 
 class BookingBot:
     def __init__(self, logger=print, headless=False):
