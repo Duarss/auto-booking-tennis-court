@@ -1,6 +1,6 @@
 # Auto Booking Desktop App
 
-MVP desktop app untuk automation booking menggunakan Tkinter + Playwright.
+MVP desktop app untuk automation booking tennis court menggunakan Tkinter + Playwright.
 
 ## Setup
 
