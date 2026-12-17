@@ -1,6 +1,10 @@
 # Auto Booking Tennis Court Desktop App
 
-MVP desktop app untuk automation booking tennis court menggunakan Tkinter + Playwright.
+MVP desktop app for automation booking tennis court using Tkinter + Playwright.
+
+Automation Scope For This Website: https://grahaforfun.com/Home/schedule
+
+Need a registered account to apply this automation.
 
 ## Setup
 
